@@ -324,8 +324,6 @@ describe Affiliate do
       unsquished_attributes = {
         ga_web_property_id: ' GA Web Property  ID  ',
         header_tagline_font_size: ' 12px ',
-        logo_alt_text: ' this  is   my   logo ',
-        navigation_dropdown_label: '  My   Location  ',
         related_sites_dropdown_label: '  More   related   sites  '
       }.freeze
 
@@ -334,9 +332,37 @@ describe Affiliate do
       affiliate = described_class.find affiliate.id
       expect(affiliate.ga_web_property_id).to eq('GA Web Property ID')
       expect(affiliate.header_tagline_font_size).to eq('12px')
-      expect(affiliate.logo_alt_text).to eq('this is my logo')
-      expect(affiliate.navigation_dropdown_label).to eq('My Location')
       expect(affiliate.related_sites_dropdown_label).to eq('More related sites')
+    end
+
+    # SRCH-6867: dead live_fields_json keys are stripped on save.
+    it 'strips dead live_fields_json keys while keeping live ones' do
+      affiliate = described_class.create!(valid_create_attributes)
+      affiliate.update_column(
+        :live_fields_json,
+        {
+          logo_alt_text: 'old logo',
+          header_tagline: 'legacy',
+          footer_fragment: '<script>var a;</script>',
+          no_results_pointer: 'try again',
+          external_tracking_code: '<script>var keep;</script>',
+          related_sites_dropdown_label: 'More sites',
+          additional_guidance_text: 'No results guidance'
+        }.to_json
+      )
+
+      affiliate = described_class.find(affiliate.id)
+      affiliate.save!
+
+      parsed = JSON.parse(affiliate.reload.live_fields_json)
+      expect(parsed.keys).to contain_exactly(
+        'additional_guidance_text',
+        'external_tracking_code',
+        'related_sites_dropdown_label'
+      )
+      expect(parsed['external_tracking_code']).to eq('<script>var keep;</script>')
+      expect(parsed['related_sites_dropdown_label']).to eq('More sites')
+      expect(parsed['additional_guidance_text']).to eq('No results guidance')
     end
 
     it 'sets default RSS govbox label if the value is blank' do
