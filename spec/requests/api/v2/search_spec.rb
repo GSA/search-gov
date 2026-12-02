@@ -53,13 +53,10 @@ describe '/api/v2/search' do
 
       ElasticIndexedDocument.commit
 
-      ElasticSaytSuggestion.recreate_index
       affiliate.sayt_suggestions.delete_all
 
       affiliate.sayt_suggestions.create!(phrase: 'api endpoint')
       affiliate.sayt_suggestions.create!(phrase: 'api instruction')
-
-      ElasticSaytSuggestion.commit
     end
 
     context 'when enable_highlighting param is not present' do
