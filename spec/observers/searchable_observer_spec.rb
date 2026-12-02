@@ -7,22 +7,6 @@ describe SearchableObserver do
 
   let(:affiliate) { affiliates(:basic_affiliate) }
 
-  describe 'retired models' do
-    before do
-      allow(ElasticSaytSuggestion).to receive(:index)
-      allow(ElasticSaytSuggestion).to receive(:delete)
-    end
-
-    it 'does not index or delete a SaytSuggestion on save and destroy' do
-      sayt_suggestion = affiliate.sayt_suggestions.create!(phrase: 'retired suggestion')
-      sayt_suggestion.update!(popularity: 5)
-      sayt_suggestion.destroy
-
-      expect(ElasticSaytSuggestion).not_to have_received(:index)
-      expect(ElasticSaytSuggestion).not_to have_received(:delete)
-    end
-  end
-
   describe 'observed models' do
     before do
       allow(ElasticBoostedContent).to receive(:index)

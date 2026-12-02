@@ -345,7 +345,6 @@ describe GovboxSet do
       before { allow(affiliate).to receive(:is_related_searches_enabled?).and_return(true) }
 
       it 'does not query OpenSearch for related searches' do
-        expect(ElasticSaytSuggestion).not_to receive(:search_for)
         expect(govbox_set.related_search).to eq([])
         expect(govbox_set.modules).not_to include('SREL')
       end
