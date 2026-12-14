@@ -15,26 +15,35 @@ production:
   #   class: Scheduled::EmailYearlyReportsJob
   #   cron: "35 21 18 12 *"
 
+  # Sets approval_status to not_approved for approved affiliate users with no sites left.
+  # Emails Emailer#user_approval_removed for each user whose status changes.
   # update_approval_status:
   #   class: Scheduled::UpdateApprovalStatusJob
   #   cron: "25 2 * * 0"
 
+  # Emails Emailer#account_deactivation_warning to approved users last active exactly 76 days ago.
+  # Warning only — does not change approval_status.
   # warn_set_to_not_approved_76:
   #   class: Scheduled::WarnSetToNotApprovedJob
   #   cron: "5 0 * * *"
   #   args:
   #     - 76
 
+  # Emails Emailer#account_deactivation_warning to approved users last active exactly 86 days ago.
+  # Warning only — does not change approval_status.
   # warn_set_to_not_approved_86:
   #   class: Scheduled::WarnSetToNotApprovedJob
   #   cron: "5 0 * * *"
   #   args:
   #     - 86
 
+  # Recalculates SearchgovDomain urls_count and unfetched_urls_count via counter_culture_fix_counts.
   # searchgov_url_counter_culture_fix_counts:
   #   class: Scheduled::SearchgovUrlCounterCultureFixCountsJob
   #   cron: "0 2-20 * * *"
 
+  # Sets approval_status to "timed_out" for approved users inactive 90+ days (no email sent).
+  # This follows the 76 and 86 day warning jobs which sent emails but didn't change status.
   update_not_active_approval_status:
     class: Scheduled::UpdateNotActiveApprovalStatusJob
     cron: "5 0 * * *"
