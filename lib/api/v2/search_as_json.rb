@@ -47,7 +47,7 @@ module Api::V2::SearchAsJson
     if description =~ /\uE000/
       description.sub!(/^([^A-Z<])/, '...\1')
     else
-      description = description.truncate(150, separator: ' ')
+      description = description&.truncate(150, separator: ' ')
     end
     description
   end
