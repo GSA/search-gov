@@ -60,6 +60,12 @@ commands:
   install_firefox:
     description: "Install latest Firefox"
     steps:
+      # Installs libgtk-3-0 dependency for Firefox
+      - run:
+          name: Install Firefox GTK library
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libgtk-3-0
       - browser-tools/install-firefox
       - run:
           command: |
