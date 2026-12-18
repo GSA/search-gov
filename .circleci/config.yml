@@ -78,7 +78,7 @@ commands:
           name: Clean node_modules
           command: rm -rf node_modules
       - nodejs/install:
-          node-version: "26.13.0"
+          node-version: "26.15.1"
           install-yarn: true
           # Pin Yarn: the orb's "latest" lookup intermittently resolves an
           # empty version and downloads a corrupt tarball, breaking CI setup.
@@ -312,4 +312,4 @@ workflows:
               mysql_version:
                 - "8.0.40"
               node_version:
-                - 26.13.0
+                - 26.15.1
