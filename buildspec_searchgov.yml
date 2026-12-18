@@ -20,7 +20,8 @@ exported-variables:
 phases:
   install:
     runtime-versions:
-      python: 3.x
+      ruby: 3.3
+      nodejs: 26.15.1
     commands:
       - export PATH="$HOME/.rbenv/bin:$PATH"
       - eval "$(rbenv init -)"
