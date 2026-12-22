@@ -43,9 +43,17 @@ executors:
         # the CircleCI service container SIGTERMs PID 1 (exit 143) and fails the
         # job even when RSpec passed.
         entrypoint: ["/bin/bash", "-c"]
-        command: ["trap 'exit 0' TERM INT; /usr/share/opensearch/bin/opensearch-plugin install --batch analysis-icu analysis-kuromoji analysis-smartcn; /usr/share/opensearch/opensearch-docker-entrypoint.sh opensearch & wait $!"]
+        command:
+          [
+            "trap 'exit 0' TERM INT; /usr/share/opensearch/bin/opensearch-plugin install --batch analysis-icu analysis-kuromoji analysis-smartcn; /usr/share/opensearch/opensearch-docker-entrypoint.sh opensearch & wait $!",
+          ]
 
       - image: apache/tika:3.3.1.0
+
+  security_executor:
+    docker:
+      - image: cimg/ruby:3.3.7@sha256:fd64287cf1010adb349e2e16c1425435c7e0486e12a066b03a2f77aa0a4a6abb
+    resource_class: small
 
 commands:
   wait_for_opensearch:
@@ -264,8 +272,91 @@ jobs:
             # Run jest tests
             yarn test:coverage
 
+  checkov-scan:
+    docker:
+      - image: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Run Checkov scan
+          command: |
+            mkdir -p /tmp/checkov
+            checkov -d . \
+              --framework circleci_pipelines secrets \
+              --enable-secret-scan-all-files \
+              --skip-path 'config/logindotgov\.pem$' \
+              --skip-download \
+              --compact \
+              -o cli -o junitxml \
+              --output-file-path console,/tmp/checkov/checkov.xml
+      - store_test_results:
+          path: /tmp/checkov
+
+  # Advisory: reports findings without failing the build until existing ones are fixed.
+  brakeman-scan:
+    executor: security_executor
+    steps:
+      - checkout
+      - run:
+          name: Run Brakeman scan
+          command: |
+            gem install --no-document brakeman -v 8.1.1
+            mkdir -p /tmp/brakeman
+            brakeman --no-pager --no-exit-on-warn \
+              -o /dev/stdout -o /tmp/brakeman/brakeman.junit
+      - store_test_results:
+          path: /tmp/brakeman
+
+  # Advisory: reports findings without failing the build until existing ones are fixed.
+  bundle-audit-scan:
+    executor: security_executor
+    steps:
+      - checkout
+      - run:
+          name: Run bundler-audit scan
+          command: |
+            gem install --no-document bundler-audit -v 0.9.3
+            mkdir -p /tmp/bundle-audit
+            bundle-audit update
+            bundle-audit check --format junit --output /tmp/bundle-audit/bundle-audit.xml || true
+            bundle-audit check || echo "bundler-audit found vulnerable gems (advisory only)"
+      - store_test_results:
+          path: /tmp/bundle-audit
+
+  # Advisory: reports findings without failing the build until existing ones are fixed.
+  osv-scan:
+    executor: security_executor
+    environment:
+      OSV_SCANNER_VERSION: v2.8.1
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+    steps:
+      - checkout
+      - run:
+          name: Install OSV-Scanner
+          command: |
+            curl --fail --silent --show-error --location \
+              --output /tmp/osv-scanner \
+              "https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+            echo "${OSV_SCANNER_SHA256}  /tmp/osv-scanner" | sha256sum --check
+            chmod +x /tmp/osv-scanner
+      - run:
+          name: Run OSV-Scanner scan
+          # Exit code 1 means vulnerabilities were found; any other failure is a real error.
+          command: |
+            /tmp/osv-scanner scan source \
+              --lockfile Gemfile.lock \
+              --lockfile yarn.lock \
+              || [ $? -eq 1 ]
+
 workflows:
   version: 2
+  security-checks:
+    jobs:
+      - checkov-scan
+      - brakeman-scan
+      - bundle-audit-scan
+      - osv-scan
   build_and_test:
     jobs:
       - checkout_code:
