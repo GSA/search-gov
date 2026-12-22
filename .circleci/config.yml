@@ -264,8 +264,31 @@ jobs:
             # Run jest tests
             yarn test:coverage
 
+  checkov-scan:
+    docker:
+      - image: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
+    steps:
+      - checkout
+      - run:
+          name: Run Checkov scan
+          command: |
+            mkdir -p /tmp/checkov
+            checkov -d . \
+              --framework circleci_pipelines secrets \
+              --skip-path log --skip-path node_modules --skip-path tmp \
+              --compact \
+              -o cli -o junitxml \
+              --output-file-path console,/tmp/checkov/checkov.xml
+      - store_test_results:
+          path: /tmp/checkov
+      - store_artifacts:
+          path: /tmp/checkov
+
 workflows:
   version: 2
+  security-checks:
+    jobs:
+      - checkov-scan
   build_and_test:
     jobs:
       - checkout_code:
