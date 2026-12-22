@@ -43,7 +43,10 @@ executors:
         # the CircleCI service container SIGTERMs PID 1 (exit 143) and fails the
         # job even when RSpec passed.
         entrypoint: ["/bin/bash", "-c"]
-        command: ["trap 'exit 0' TERM INT; /usr/share/opensearch/bin/opensearch-plugin install --batch analysis-icu analysis-kuromoji analysis-smartcn; /usr/share/opensearch/opensearch-docker-entrypoint.sh opensearch & wait $!"]
+        command:
+          [
+            "trap 'exit 0' TERM INT; /usr/share/opensearch/bin/opensearch-plugin install --batch analysis-icu analysis-kuromoji analysis-smartcn; /usr/share/opensearch/opensearch-docker-entrypoint.sh opensearch & wait $!",
+          ]
 
       - image: apache/tika:3.3.1.0
 
