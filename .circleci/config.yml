@@ -282,7 +282,7 @@ jobs:
               --enable-secret-scan-all-files \
               --skip-path 'config/logindotgov\.pem$' \
               --skip-download \
-              --quiet --compact \
+              --compact \
               -o cli -o junitxml \
               --output-file-path console,/tmp/checkov/checkov.xml
       - store_test_results:
