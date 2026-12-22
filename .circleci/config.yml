@@ -267,6 +267,7 @@ jobs:
   checkov-scan:
     docker:
       - image: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
+    resource_class: small
     steps:
       - checkout
       - run:
@@ -275,13 +276,13 @@ jobs:
             mkdir -p /tmp/checkov
             checkov -d . \
               --framework circleci_pipelines secrets \
-              --skip-path log --skip-path node_modules --skip-path tmp \
-              --compact \
+              --enable-secret-scan-all-files \
+              --skip-path 'config/logindotgov\.pem$' \
+              --skip-download \
+              --quiet --compact \
               -o cli -o junitxml \
               --output-file-path console,/tmp/checkov/checkov.xml
       - store_test_results:
-          path: /tmp/checkov
-      - store_artifacts:
           path: /tmp/checkov
 
 workflows:
