@@ -99,7 +99,7 @@ va.boosted_contents.create!(
 #### Step 8. With OpenSearch running, start the worker and add the domain for indexing
 
 ```bash
-QUEUE=* VERBOSE=true bundle exec rake environment resque:work
+QUEUE=* bundle exec rake environment resque:work
 ```
 
 ```ruby
