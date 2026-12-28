@@ -35,6 +35,8 @@ describe 'Resque web' do
 
       it 'displays the list of scheduled jobs' do
         expect(page).to have_content 'The list below contains all scheduled jobs'
+        expect(page).to have_content 'SitemapMonitorJob'
+        expect(page).to have_content 'update_not_active_approval_status'
       end
     end
   end

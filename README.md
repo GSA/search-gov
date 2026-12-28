@@ -324,7 +324,7 @@ Several long-running tasks have been moved to the background for processing via 
 
 1. Start a Resque worker to run the job:
 
-   `$ QUEUE=* VERBOSE=true rake environment resque:work`
+   `$ QUEUE=* rake environment resque:work`
 
 1. You should see log lines indicating that a Resque worker has processed a `ApplySaytFilters` job:
 
