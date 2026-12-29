@@ -1106,15 +1106,35 @@ describe Affiliate do
     end
   end
 
+  describe 'managed no results alternative links' do
+    let(:affiliate) { described_class.create!(valid_create_attributes) }
+
+    before do
+      affiliate.update!(
+        additional_guidance_text: 'There are no results.',
+        managed_no_results_pages_alt_links_attributes: {
+          '0' => { position: '1', title: 'Second', url: 'search.gov' },
+          '1' => { position: '0', title: 'First', url: 'https://usa.gov' },
+          '2' => { position: '2', title: '', url: '' }
+        }
+      )
+    end
+
+    it 'saves alternative links in position order and skips blank links' do
+      expect(affiliate.reload.managed_no_results_pages_alt_links).to eq(
+        [{ position: 0, title: 'First', url: 'https://usa.gov' },
+         { position: 1, title: 'Second', url: 'http://search.gov' }]
+      )
+    end
+  end
+
   describe 'managed header and footer links' do
     let(:affiliate) { described_class.create!(valid_create_attributes) }
 
     before do
       affiliate.update!(
         managed_header_links_attributes: {
-          '0' => { position: '1', title: 'Second', url: 'search.gov' },
-          '1' => { position: '0', title: 'First', url: 'https://usa.gov' },
-          '2' => { position: '2', title: '', url: '' }
+          '0' => { position: '0', title: 'Header', url: 'https://usa.gov' }
         },
         managed_footer_links_attributes: {
           '0' => { position: '0', title: 'Footer', url: 'https://usa.gov/footer' }
@@ -1122,17 +1142,12 @@ describe Affiliate do
       )
     end
 
-    it 'saves header links in position order and skips blank links' do
-      expect(affiliate.reload.managed_header_links).to eq(
-        [{ position: 0, title: 'First', url: 'https://usa.gov' },
-         { position: 1, title: 'Second', url: 'http://search.gov' }]
-      )
+    it 'does not persist header links' do
+      expect(JSON.parse(affiliate.reload.live_fields_json)).not_to have_key('managed_header_links')
     end
 
-    it 'saves footer links' do
-      expect(affiliate.reload.managed_footer_links).to eq(
-        [{ position: 0, title: 'Footer', url: 'https://usa.gov/footer' }]
-      )
+    it 'does not persist footer links' do
+      expect(JSON.parse(affiliate.reload.live_fields_json)).not_to have_key('managed_footer_links')
     end
   end
 
