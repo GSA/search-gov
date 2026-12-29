@@ -275,21 +275,31 @@ class Affiliate < ApplicationRecord
     CUSTOM_INDEXING_LANGUAGES.include?(locale) ? locale : COMMON_INDEXING_LANGUAGE
   end
 
+  # SRCH-6867 / SRCH-5048: redesigned SERP still needs these live_fields_json keys.
+  LIVE_FIELDS_KEPT_KEYS = %i[
+    additional_guidance_text
+    managed_no_results_pages_alt_links
+    related_sites_dropdown_label
+    external_tracking_code
+    submitted_external_tracking_code
+  ].freeze
+
+  # Legacy SERP leftovers — stripped on save so clones/exports stop carrying them.
+  # Accessors remain until SRCH-6869 model slim-down.
+  LIVE_FIELDS_DEAD_KEYS = %i[
+    logo_alt_text
+    header_tagline
+    header_tagline_url
+    managed_header_links
+    managed_footer_links
+    page_one_more_results_pointer
+    no_results_pointer
+    footer_fragment
+    navigation_dropdown_label
+  ].freeze
+
   define_hash_columns_accessors column_name_method: :live_fields,
-                                fields: %i[managed_header_links
-                                           managed_footer_links
-                                           external_tracking_code
-                                           submitted_external_tracking_code
-                                           logo_alt_text
-                                           header_tagline
-                                           header_tagline_url
-                                           page_one_more_results_pointer
-                                           no_results_pointer
-                                           footer_fragment
-                                           navigation_dropdown_label
-                                           related_sites_dropdown_label
-                                           additional_guidance_text
-                                           managed_no_results_pages_alt_links]
+                                fields: LIVE_FIELDS_KEPT_KEYS + LIVE_FIELDS_DEAD_KEYS
 
   define_hash_columns_accessors column_name_method: :css_property_hash,
                                 fields: %i[header_tagline_font_family
@@ -643,7 +653,8 @@ class Affiliate < ApplicationRecord
   end
 
   def set_json_fields
-    self.live_fields_json = ActiveSupport::OrderedHash[live_fields.sort].to_json
+    @live_fields = live_fields.except(*LIVE_FIELDS_DEAD_KEYS)
+    self.live_fields_json = ActiveSupport::OrderedHash[@live_fields.sort].to_json
   end
 
   def load_css_properties
